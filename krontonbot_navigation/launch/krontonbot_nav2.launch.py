@@ -9,8 +9,9 @@ def generate_launch_description():
     # Paths to configuration files
     planner_yaml = os.path.join(get_package_share_directory('krontonbot_navigation'), 'config', 'planner_server.yaml')
     bt_navigator_yaml = os.path.join(get_package_share_directory('krontonbot_navigation'), 'config', 'bt_navigator.yaml')
+    controller_yaml = os.path.join(get_package_share_directory('krontonbot_navigation'), 'config', 'controller.yaml')
     bt_xml_path = os.path.join(  get_package_share_directory('krontonbot_navigation'), 
-                               'behavior_trees', 'planner_only.xml')
+                               'behavior_trees', 'planner_w_controller.xml')
     use_sim_time=True
 
     # Planner Server Node
@@ -22,7 +23,15 @@ def generate_launch_description():
         parameters=[planner_yaml,{"use_sim_time": use_sim_time},]
         
         )
-        
+    
+    controller_node = Node(
+        package='nav2_controller',
+        executable='controller_server',
+        name='controller_server',
+        output='screen',
+        parameters=[controller_yaml,{"use_sim_time": use_sim_time}],
+        remappings=[('/odom','/odom'),('/cmd_vel','/cmd_vel')])  
+      
     bt_node = Node(
         package='nav2_bt_navigator',
         executable='bt_navigator',
@@ -52,6 +61,7 @@ def generate_launch_description():
         output='screen',
         parameters=[{'autostart': True},{"use_sim_time": use_sim_time},
                     {'node_names': ['planner_server',
+                                    'controller_server',
                                     'bt_navigator',
                                     'behavior_server'
                                     ]}])
@@ -60,6 +70,7 @@ def generate_launch_description():
 
     return LaunchDescription([   
         planner_node,
+        controller_node,
         bt_node,
         behaviors_node,
         lifecycle_mange_node,
