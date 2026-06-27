@@ -11,7 +11,7 @@ def generate_launch_description():
     bt_navigator_yaml = os.path.join(get_package_share_directory('krontonbot_navigation'), 'config', 'bt_navigator.yaml')
     controller_yaml = os.path.join(get_package_share_directory('krontonbot_navigation'), 'config', 'controller.yaml')
     bt_xml_path = os.path.join(  get_package_share_directory('krontonbot_navigation'), 
-                               'behavior_trees', 'planner_w_controller.xml')
+                               'behavior_trees', 'nav_to_pose_w_replanning_and_recovery.xml')
     use_sim_time=True
 
     # Planner Server Node
@@ -40,7 +40,7 @@ def generate_launch_description():
         parameters=[bt_navigator_yaml,
             {"use_sim_time": use_sim_time},
             {'default_nav_to_pose_bt_xml': bt_xml_path},
-            {'default_nav_through_poses_bt_xml': bt_xml_path}
+            # {'default_nav_through_poses_bt_xml': bt_xml_path}
             ]
         )
     
