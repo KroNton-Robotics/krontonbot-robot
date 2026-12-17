@@ -1,0 +1,59 @@
+# Angular blanking for the RPLidar A1.
+#
+# Each filter below blanks one angular sector of the scan, so the rods /
+# standoffs inside the robot body don't show up as obstacles in SLAM, AMCL
+# and the Nav2 costmaps. Add or remove filterN blocks as needed (one per rod);
+# the numbering must be continuous (filter1, filter2, ...).
+#
+# Angles:
+#   - radians, in the `laser` frame (0 = laser +X, counter-clockwise positive,
+#     range -pi .. +pi as published by rplidar_ros).
+#   - Measure them on the real robot: open RViz with Fixed Frame = laser,
+#     look at /scan_raw and note where the rod returns are. Leave ~2-3 deg of
+#     margin on each side of every rod.
+#   - A sector that crosses the back of the lidar (+-pi) is written with
+#     lower_angle > upper_angle (e.g. 3.0 .. -3.0); wrap_angle handles it.
+#
+# Blanked readings are set to range_max + 1 (out of range) rather than NaN,
+# which slam_toolbox, AMCL and the costmaps all treat as "no return".
+#
+# !!! The sectors below are PLACEHOLDERS (rods assumed at the four diagonals).
+# !!! Replace them with the angles measured on the robot.
+
+scan_to_scan_filter_chain:
+  ros__parameters:
+    filter1:
+      name: rod_front_left
+      type: laser_filters/LaserScanAngularBoundsFilterInPlace
+      params:
+        lower_angle: 0.716      # 41 deg
+        upper_angle: 0.855      # 49 deg
+        replace_with_nan: false
+        wrap_angle: true
+
+    filter2:
+      name: rod_rear_left
+      type: laser_filters/LaserScanAngularBoundsFilterInPlace
+      params:
+        lower_angle: 2.286      # 131 deg
+        upper_angle: 2.426      # 139 deg
+        replace_with_nan: false
+        wrap_angle: true
+
+    filter3:
+      name: rod_rear_right
+      type: laser_filters/LaserScanAngularBoundsFilterInPlace
+      params:
+        lower_angle: -2.426     # -139 deg
+        upper_angle: -2.286     # -131 deg
+        replace_with_nan: false
+        wrap_angle: true
+
+    filter4:
+      name: rod_front_right
+      type: laser_filters/LaserScanAngularBoundsFilterInPlace
+      params:
+        lower_angle: -0.855     # -49 deg
+        upper_angle: -0.716     # -41 deg
+        replace_with_nan: false
+        wrap_angle: true
