@@ -1,46 +1,45 @@
 #!/usr/bin/env python3
-"""RPLidar A1 + angular scan filter.
+"""Angular laser scan filter (filter only, no lidar driver).
 
 Pipeline (defaults):
-    rplidar_node  --/scan_raw-->  scan_to_scan_filter_chain  --/scan-->  SLAM / AMCL / Nav2
+    lidar / Gazebo  --/scan-->  scan_to_scan_filter_chain  --/scan_filtered-->  SLAM / AMCL / Nav2
 
-The filtered scan is published on /scan, so the slam, localization and
-navigation configs keep working unchanged. The raw scan stays on /scan_raw
-for debugging and for measuring the rod angles.
+The lidar driver is not started here, so the same launch file works on the
+real robot (run rplidar_a1.launch.py separately) and in simulation (Gazebo
+bridge publishes /scan).
 
 Usage:
     ros2 launch krontonbot_perception laser_filter.launch.py
-    ros2 launch krontonbot_perception laser_filter.launch.py use_lidar:=false scan_in:=scan
+    ros2 launch krontonbot_perception laser_filter.launch.py use_sim_time:=true
 """
 
 import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
-from launch.conditions import IfCondition
-from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
     package_share = get_package_share_directory('krontonbot_perception')
 
-    use_lidar = LaunchConfiguration('use_lidar')
+    use_sim_time = LaunchConfiguration('use_sim_time')
     scan_in = LaunchConfiguration('scan_in')
     scan_out = LaunchConfiguration('scan_out')
     filter_params = LaunchConfiguration('filter_params')
 
     declare_args = [
         DeclareLaunchArgument(
-            'use_lidar', default_value='true',
-            description='Also start the RPLidar A1 driver (publishing on scan_in)'),
+            'use_sim_time', default_value='false',
+            description='Use the simulation (Gazebo) clock'),
         DeclareLaunchArgument(
-            'scan_in', default_value='scan_raw',
+            'scan_in', default_value='scan',
             description='Raw scan topic the filter subscribes to'),
         DeclareLaunchArgument(
-            'scan_out', default_value='scan',
+            'scan_out', default_value='scan_filtered',
             description='Filtered scan topic'),
         DeclareLaunchArgument(
             'filter_params',
@@ -48,18 +47,14 @@ def generate_launch_description():
             description='laser_filters chain parameters'),
     ]
 
-    lidar = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(package_share, 'launch', 'rplidar_a1.launch.py')),
-        launch_arguments={'scan_topic': scan_in}.items(),
-        condition=IfCondition(use_lidar),
-    )
-
     scan_filter = Node(
         package='laser_filters',
         executable='scan_to_scan_filter_chain',
         name='scan_to_scan_filter_chain',
-        parameters=[filter_params],
+        parameters=[
+            filter_params,
+            {'use_sim_time': ParameterValue(use_sim_time, value_type=bool)},
+        ],
         remappings=[
             ('scan', scan_in),
             ('scan_filtered', scan_out),
@@ -67,4 +62,4 @@ def generate_launch_description():
         output='screen',
     )
 
-    return LaunchDescription(declare_args + [lidar, scan_filter])
+    return LaunchDescription(declare_args + [scan_filter])

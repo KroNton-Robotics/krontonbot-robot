@@ -9,7 +9,7 @@
 #   - radians, in the `laser` frame (0 = laser +X, counter-clockwise positive,
 #     range -pi .. +pi as published by rplidar_ros).
 #   - Measure them on the real robot: open RViz with Fixed Frame = laser,
-#     look at /scan_raw and note where the rod returns are. Leave ~2-3 deg of
+#     look at /scan and note where the rod returns are. Leave ~2-3 deg of
 #     margin on each side of every rod.
 #   - A sector that crosses the back of the lidar (+-pi) is written with
 #     lower_angle > upper_angle (e.g. 3.0 .. -3.0); wrap_angle handles it.
